@@ -173,6 +173,8 @@ def _next_fragment(plain: bytes) -> bytes:
 
 def decode_frame(buf: bytes) -> tuple[int, int, dict]:
     """Decode one complete frame (for tests/tools). Returns (kind, seq, msg dict)."""
+    if len(buf) < 24:
+        raise ProtocolError(f"frame header needs 24 bytes, got {len(buf)}")
     plain = xor(buf[:24])
     kind, blen, seq = struct.unpack(">HHI", plain[:8])
     body = xor(buf[24:24 + blen])
@@ -187,6 +189,8 @@ def decode_stream(buf: bytes, key: bytes = EASY_KEY) -> list[tuple[int, int, dic
     Returns [(kind of the first frame, seq, msg dict)]."""
     out, pos, parts = [], 0, None
     while pos < len(buf):
+        if len(buf) - pos < 24:
+            raise ProtocolError(f"frame header needs 24 bytes, got {len(buf) - pos}")
         plain_hdr = xor(buf[pos:pos + 24])
         kind, blen, seq = struct.unpack(">HHI", plain_hdr[:8])
         body = xor(buf[pos + 24:pos + 24 + blen])
